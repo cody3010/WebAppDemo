@@ -1,20 +1,26 @@
-FROM centos:centos7
+# 1. Chọn Base Image có sẵn Node.js (bản Alpine siêu nhẹ, <50MB)
+FROM node:18-alpine
 
-LABEL MAINTAINER=abc@gmail.com
+# 2. Định nghĩa người bảo trì (Optional)
+LABEL MAINTAINER="abc@gmail.com"
 
-# Install Node etc...
-RUN yum -y update; yum clean all
-RUN yum -y install epel-release; yum clean all
-RUN yum -y install nodejs npm; yum clean all
+# 3. Thiết lập thư mục làm việc mặc định
+# (Thay thế cho việc phải gõ lệnh "cd /src" liên tục)
+WORKDIR /src
 
-# Copy source code to /src in container
-COPY . /src
+# 4. Copy file package.json trước để tận dụng Cache
+# Bước này giúp: Nếu code thay đổi nhưng thư viện không đổi -> Docker bỏ qua bước npm install -> Build siêu nhanh
+COPY package*.json ./
 
-# Install app and dependencies into /src in container
-RUN cd /src; npm install
+# 5. Cài đặt thư viện
+RUN npm install
 
-# Document the port the app listens on
+# 6. Bây giờ mới copy toàn bộ mã nguồn vào
+COPY . .
+
+# 7. Mở port
 EXPOSE 8080
 
-# Run this command (starts the app) when the container starts
-CMD cd /src && node ./app.js
+# 8. Chạy ứng dụng
+# Dùng định dạng mảng [] (Exec form) giúp Docker quản lý tiến trình tốt hơn
+CMD ["node", "app.js"]
